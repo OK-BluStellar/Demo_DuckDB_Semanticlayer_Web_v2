@@ -14,7 +14,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { Database, Activity, Users, DollarSign, Heart, AlertTriangle, CheckCircle, Settings, Layers, BarChart2, Plus, Trash2, Save, RefreshCw, Play } from 'lucide-react';
+import { Database, Activity, Users, DollarSign, Heart, AlertTriangle, CheckCircle, Settings, Layers, BarChart2, Plus, Trash2, Save, RefreshCw, Play, PieChart as PieChartIcon, ExternalLink } from 'lucide-react';
 import {
   initializeDuckDB,
   loadData,
@@ -40,7 +40,7 @@ import { dataComparison } from './utils/dataGenerator';
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 const HOSPITAL_COLORS = { Hospital_A: '#1f77b4', Hospital_B: '#ff7f0e' };
 
-type TabType = 'db-structure' | 'semantic-layer' | 'analysis';
+type TabType = 'db-structure' | 'semantic-layer' | 'analysis' | 'superset';
 
 interface MetricCardProps {
   title: string;
@@ -99,6 +99,7 @@ function App() {
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
   const [customSql, setCustomSql] = useState<string>('');
+  const [supersetUrl, setSupersetUrl] = useState<string>('');
 
   useEffect(() => {
     async function initialize() {
@@ -371,18 +372,29 @@ function App() {
             <Layers size={18} />
             セマンティックレイヤー
           </button>
-          <button
-            onClick={() => setActiveTab('analysis')}
-            className={`flex items-center gap-2 px-4 py-2 font-medium rounded-t-lg ${
-              activeTab === 'analysis'
-                ? 'bg-white text-blue-600 border-t border-l border-r border-gray-200'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <BarChart2 size={18} />
-            解析
-          </button>
-        </div>
+                  <button
+                    onClick={() => setActiveTab('analysis')}
+                    className={`flex items-center gap-2 px-4 py-2 font-medium rounded-t-lg ${
+                      activeTab === 'analysis'
+                        ? 'bg-white text-blue-600 border-t border-l border-r border-gray-200'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    <BarChart2 size={18} />
+                    解析
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('superset')}
+                    className={`flex items-center gap-2 px-4 py-2 font-medium rounded-t-lg ${
+                      activeTab === 'superset'
+                        ? 'bg-white text-blue-600 border-t border-l border-r border-gray-200'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    <PieChartIcon size={18} />
+                    Superset可視化
+                  </button>
+                </div>
       </div>
 
       <main className="max-w-7xl mx-auto px-8 py-4">
@@ -1024,6 +1036,190 @@ function App() {
                     <li>・メトリクス定義の一元管理</li>
                     <li>・データソースの変更に柔軟に対応</li>
                   </ul>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'superset' && (
+          <div className="space-y-6">
+            <section className="mb-8">
+              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <PieChartIcon className="text-purple-500" size={24} />
+                Apache Superset 可視化
+              </h2>
+              <div className="bg-purple-50 border-l-4 border-purple-400 p-4 rounded mb-6">
+                <p className="text-purple-800">
+                  Apache Supersetは、データ探索と可視化のためのオープンソースBIツールです。
+                  DuckDBのデータをSupersetダッシュボードで可視化できます。
+                </p>
+              </div>
+            </section>
+
+            <section className="bg-white rounded-lg shadow-md p-6 mb-6">
+              <h3 className="font-semibold text-gray-800 mb-4">Supersetダッシュボード埋め込み</h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm text-gray-600 mb-1">Superset埋め込みURL</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={supersetUrl}
+                      onChange={(e) => setSupersetUrl(e.target.value)}
+                      placeholder="https://your-superset-instance.com/superset/dashboard/1/?standalone=true"
+                      className="flex-1 border rounded px-3 py-2"
+                    />
+                    {supersetUrl && (
+                      <a
+                        href={supersetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 flex items-center gap-2"
+                      >
+                        <ExternalLink size={16} />
+                        新しいタブで開く
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Supersetダッシュボードの埋め込みURLを入力してください（?standalone=trueパラメータ推奨）
+                  </p>
+                </div>
+
+                {supersetUrl ? (
+                  <div className="border rounded-lg overflow-hidden">
+                    <iframe
+                      src={supersetUrl}
+                      title="Apache Superset Dashboard"
+                      className="w-full h-[600px] border-0"
+                      sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                    />
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center">
+                    <PieChartIcon className="mx-auto text-gray-400 mb-4" size={48} />
+                    <p className="text-gray-500 mb-2">Superset埋め込みURLを入力すると、ここにダッシュボードが表示されます</p>
+                    <p className="text-sm text-gray-400">ローカル環境: http://localhost:8088</p>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="bg-white rounded-lg shadow-md p-6 mb-6">
+              <h3 className="font-semibold text-gray-800 mb-4">Supersetローカル環境セットアップ</h3>
+              <div className="space-y-4">
+                <div className="bg-gray-50 p-4 rounded">
+                  <h4 className="font-medium text-gray-700 mb-2">1. Docker Composeでの起動</h4>
+                  <pre className="bg-gray-800 text-green-400 p-3 rounded text-sm overflow-x-auto">
+{`# Apache Supersetをクローン
+git clone https://github.com/apache/superset.git
+cd superset
+
+# Docker Composeで起動
+docker compose -f docker-compose-non-dev.yml up -d
+
+# ブラウザでアクセス: http://localhost:8088
+# デフォルト認証: admin / admin`}
+                  </pre>
+                </div>
+
+                <div className="bg-gray-50 p-4 rounded">
+                  <h4 className="font-medium text-gray-700 mb-2">2. DuckDBデータベース接続設定</h4>
+                  <pre className="bg-gray-800 text-green-400 p-3 rounded text-sm overflow-x-auto">
+{`# SupersetでDuckDBを使用するには、duckdb-engineをインストール
+pip install duckdb-engine
+
+# SQLAlchemy URI形式:
+duckdb:///path/to/your/database.duckdb
+
+# または、メモリ内データベース:
+duckdb:///:memory:`}
+                  </pre>
+                </div>
+
+                <div className="bg-gray-50 p-4 rounded">
+                  <h4 className="font-medium text-gray-700 mb-2">3. ダッシュボード埋め込み設定</h4>
+                  <pre className="bg-gray-800 text-green-400 p-3 rounded text-sm overflow-x-auto">
+{`# superset_config.pyに以下を追加
+PUBLIC_ROLE_LIKE = "Gamma"
+ENABLE_CORS = True
+CORS_OPTIONS = {
+    'supports_credentials': True,
+    'allow_headers': ['*'],
+    'resources': ['*'],
+    'origins': ['http://localhost:5173', 'https://your-app.com']
+}
+
+# ダッシュボードURLに?standalone=trueを追加して埋め込み`}
+                  </pre>
+                </div>
+              </div>
+            </section>
+
+            <section className="mb-8">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Supersetの主な機能</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="bg-white rounded-lg shadow-md p-6">
+                  <h4 className="font-semibold text-purple-600 mb-2">豊富なチャートタイプ</h4>
+                  <ul className="text-gray-600 text-sm space-y-1">
+                    <li>・棒グラフ、折れ線グラフ、円グラフ</li>
+                    <li>・ヒートマップ、ツリーマップ</li>
+                    <li>・地理空間可視化</li>
+                    <li>・ピボットテーブル</li>
+                  </ul>
+                </div>
+                <div className="bg-white rounded-lg shadow-md p-6">
+                  <h4 className="font-semibold text-blue-600 mb-2">SQLラボ</h4>
+                  <ul className="text-gray-600 text-sm space-y-1">
+                    <li>・インタラクティブなSQLエディタ</li>
+                    <li>・クエリ結果の即時可視化</li>
+                    <li>・クエリ履歴と保存</li>
+                    <li>・データセット作成</li>
+                  </ul>
+                </div>
+                <div className="bg-white rounded-lg shadow-md p-6">
+                  <h4 className="font-semibold text-green-600 mb-2">ダッシュボード</h4>
+                  <ul className="text-gray-600 text-sm space-y-1">
+                    <li>・ドラッグ&ドロップレイアウト</li>
+                    <li>・フィルター連携</li>
+                    <li>・自動更新</li>
+                    <li>・埋め込み・共有</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-white rounded-lg shadow-md p-6">
+              <h3 className="font-semibold text-gray-800 mb-4">DuckDBとSupersetの連携メリット</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-blue-50 p-4 rounded">
+                  <h4 className="font-medium text-blue-700 mb-2">高速なクエリ実行</h4>
+                  <p className="text-sm text-gray-600">
+                    DuckDBの列指向ストレージとベクトル化実行エンジンにより、
+                    大規模データセットでも高速な分析クエリが可能です。
+                  </p>
+                </div>
+                <div className="bg-green-50 p-4 rounded">
+                  <h4 className="font-medium text-green-700 mb-2">セマンティックレイヤー活用</h4>
+                  <p className="text-sm text-gray-600">
+                    本デモで構築したセマンティックレイヤー（統合ビュー）を
+                    Supersetから直接参照し、一貫性のある分析が可能です。
+                  </p>
+                </div>
+                <div className="bg-purple-50 p-4 rounded">
+                  <h4 className="font-medium text-purple-700 mb-2">ゼロコピーデータアクセス</h4>
+                  <p className="text-sm text-gray-600">
+                    DuckDBはParquet、CSV、JSONなど多様なフォーマットを
+                    直接クエリでき、データ移動なしで分析できます。
+                  </p>
+                </div>
+                <div className="bg-orange-50 p-4 rounded">
+                  <h4 className="font-medium text-orange-700 mb-2">スケーラブルな可視化</h4>
+                  <p className="text-sm text-gray-600">
+                    Supersetの豊富なチャートライブラリと
+                    DuckDBの高速処理を組み合わせ、大規模データの可視化が可能です。
+                  </p>
                 </div>
               </div>
             </section>
